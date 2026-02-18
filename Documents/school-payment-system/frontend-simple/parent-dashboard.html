@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Portal - School Payment System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: #f0f2f5;
+            font-family: 'Inter', sans-serif;
+        }
+        .parent-sidebar {
+            min-height: 100vh;
+            background: linear-gradient(195deg, #1e293b 0%, #0f172a 100%);
+        }
+        .parent-sidebar a {
+            color: #e2e8f0;
+            padding: 14px 20px;
+            text-decoration: none;
+            display: block;
+            transition: 0.2s;
+        }
+        .parent-sidebar a:hover {
+            background: rgba(255,255,255,0.08);
+            color: white;
+            padding-left: 28px;
+        }
+        .parent-sidebar a.active {
+            background: linear-gradient(110deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+        .child-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+        .child-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .balance-badge {
+            font-size: 1rem;
+            padding: 8px 15px;
+            border-radius: 30px;
+        }
+        .stat-card {
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+        }
+        .receipt {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #28a745;
+        }
+        .btn-action {
+            border-radius: 30px;
+            padding: 8px 20px;
+            font-weight: 600;
+        }
+        .modal-content {
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Parent Sidebar -->
+            <div class="col-md-2 p-0 parent-sidebar">
+                <div class="p-4 mb-4">
+                    <h4 class="text-white mb-1 fw-bold">👪 Parent Portal</h4>
+                    <p class="text-white-50 small" id="parentInfo">Loading...</p>
+                </div>
+                <nav>
+                    <a href="#" onclick="showSection('dashboard')" id="nav-dashboard" class="active">
+                        <i class="fas fa-home me-3"></i> Dashboard
+                    </a>
+                    <a href="#" onclick="showSection('children')" id="nav-children">
+                        <i class="fas fa-child me-3"></i> My Children
+                    </a>
+                    <a href="#" onclick="showSection('payments')" id="nav-payments">
+                        <i class="fas fa-credit-card me-3"></i> Payment History
+                    </a>
+                    <a href="#" onclick="showSection('academics')" id="nav-academics">
+                        <i class="fas fa-graduation-cap me-3"></i> Academic Progress
+                    </a>
+                    <hr class="mx-3 my-3 opacity-25">
+                    <a href="#" onclick="parentLogout()" style="color: #ff6b6b;">
+                        <i class="fas fa-sign-out-alt me-3"></i> Logout
+                    </a>
+                </nav>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 p-4">
+                <div id="content">
+                    <div class="text-center mt-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading your dashboard...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">💳 Make Payment</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="paymentModalBody">
+                    <!-- Payment form will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div class="modal fade" id="receiptModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">🧾 Payment Receipt</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="receiptContent"></div>
+                <div class="modal-footer">
+                    <button class="btn btn-success" onclick="printReceipt()">
+                        <i class="fas fa-print"></i> Print Receipt
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Child Details Modal -->
+    <div class="modal fade" id="childDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">👤 Child Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="childDetailsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
+    <script>
+    // ============== CONFIGURATION ==============
+    const API_BASE = 'http://localhost:5000/api';
+    
+    // ============== AUTH FUNCTIONS ==============
+    function getAuthHeaders() {
+        const token = localStorage.getItem('access_token');
+        return { headers: { 'Authorization': `Bearer ${token}` } };
+    }
+    
+    function getCurrentUser() {
+        const userStr = localStorage.getItem('user');
+        return userStr ? JSON.parse(userStr) : null;
+    }
+    
+    function parentLogout() {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user');
+        window.location.href = 'login.html';
+    }
+    
+    // ============== INIT ==============
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = 'login.html';
+            return;
+        }
+        
+        const user = getCurrentUser();
+        if (!user || user.role !== 'parent') {
+            window.location.href = 'index.html';
+            return;
+        }
+        
+        document.getElementById('parentInfo').innerHTML = 
+            `${user.full_name}<br><span class="badge bg-light text-dark">Parent</span>`;
+        
+        showSection('dashboard');
+    });
+    
+    // ============== NAVIGATION ==============
+    function showSection(section) {
+        document.querySelectorAll('.parent-sidebar a').forEach(a => a.classList.remove('active'));
+        const navEl = document.getElementById(`nav-${section}`);
+        if (navEl) navEl.classList.add('active');
+        
+        if (section === 'dashboard') loadDashboard();
+        if (section === 'children') loadChildren();
+        if (section === 'payments') loadPaymentHistory();
+        if (section === 'academics') loadAcademicProgress();
+    }
+    
+    // ============== DASHBOARD ==============
+    async function loadDashboard() {
+        try {
+            const user = getCurrentUser();
+            const response = await axios.get(`${API_BASE}/parents/children`, getAuthHeaders());
+            const children = response.data;
+            
+            let totalPaid = 0, totalBalance = 0;
+            children.forEach(c => {
+                totalPaid += (5000 - c.current_balance);
+                totalBalance += c.current_balance;
+            });
+            
+            let html = `
+                <h2 class="fw-bold mb-4">👋 Welcome back, ${user.full_name}!</h2>
+                
+                <!-- Stats Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>My Children</h6>
+                                    <h2 class="fw-bold">${children.length}</h2>
+                                </div>
+                                <i class="fas fa-child fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>Total Paid</h6>
+                                    <h2 class="fw-bold">${totalPaid.toFixed(0)} ETB</h2>
+                                </div>
+                                <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-warning text-white stat-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>Outstanding</h6>
+                                    <h2 class="fw-bold">${totalBalance.toFixed(0)} ETB</h2>
+                                </div>
+                                <i class="fas fa-clock fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4 class="mb-3">👶 My Children Overview</h4>
+                <div class="row">
+            `;
+            
+            children.forEach(child => {
+                const statusClass = child.current_balance === 0 ? 'bg-success' : 
+                                   child.current_balance < 2000 ? 'bg-warning' : 'bg-danger';
+                const statusText = child.current_balance === 0 ? 'Fully Paid' :
+                                  child.current_balance < 2000 ? 'Partial Paid' : 'Outstanding';
+                
+                html += `
+                    <div class="col-md-6 mb-4">
+                        <div class="card child-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div>
+                                        <h4 class="fw-bold">${child.full_name}</h4>
+                                        <p class="text-muted mb-0">${child.grade || 'Grade not set'}</p>
+                                    </div>
+                                    <span class="badge ${statusClass} balance-badge">
+                                        ${statusText}
+                                    </span>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-6">
+                                        <p class="mb-1 text-muted">Balance</p>
+                                        <h5 class="fw-bold">${child.current_balance} ETB</h5>
+                                    </div>
+                                    <div class="col-6">
+                                        <p class="mb-1 text-muted">Last Payment</p>
+                                        <h5 class="fw-bold">---</h5>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-outline-primary flex-fill btn-action" onclick="viewChildDetails(${child.id})">
+                                        <i class="fas fa-eye me-1"></i> View Details
+                                    </button>
+                                    <button class="btn btn-success flex-fill btn-action" onclick="showPaymentForm(${child.id}, '${child.full_name}')">
+                                        <i class="fas fa-credit-card me-1"></i> Pay Now
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+            
+        } catch (error) {
+            document.getElementById('content').innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        }
+    }
+    
+    // ============== CHILDREN LIST ==============
+    async function loadChildren() {
+        try {
+            const response = await axios.get(`${API_BASE}/parents/children`, getAuthHeaders());
+            const children = response.data;
+            
+            let html = `
+                <h2 class="fw-bold mb-4">👶 My Children</h2>
+                <div class="row">
+            `;
+            
+            children.forEach(child => {
+                html += `
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">${child.full_name}</h5>
+                                <span class="badge bg-light text-dark">ID: ${child.id}</span>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <th>Grade:</th>
+                                        <td>${child.grade || 'Not set'}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Balance:</th>
+                                        <td class="fw-bold ${child.current_balance > 0 ? 'text-danger' : 'text-success'}">
+                                            ${child.current_balance} ETB
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Status:</th>
+                                        <td>
+                                            ${child.current_balance === 0 ? 
+                                                '<span class="badge bg-success">Fully Paid</span>' : 
+                                                '<span class="badge bg-warning">Pending</span>'}
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="d-flex gap-2 mt-3">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewChildDetails(${child.id})">
+                                        <i class="fas fa-eye"></i> Full Details
+                                    </button>
+                                    <button class="btn btn-sm btn-success" onclick="showPaymentForm(${child.id}, '${child.full_name}')">
+                                        <i class="fas fa-credit-card"></i> Pay Fees
+                                    </button>
+                                    <button class="btn btn-sm btn-info" onclick="viewReportCard(${child.id})">
+                                        <i class="fas fa-file-alt"></i> Report Card
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+            
+        } catch (error) {
+            document.getElementById('content').innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        }
+    }
+    
+    // ============== VIEW CHILD DETAILS ==============
+    async function viewChildDetails(studentId) {
+        try {
+            // Get student details
+            const studentRes = await axios.get(`${API_BASE}/students/${studentId}`, getAuthHeaders());
+            const student = studentRes.data;
+            
+            // Get attendance
+            const attendanceRes = await axios.get(`${API_BASE}/attendance/student/${studentId}`, getAuthHeaders());
+            const attendance = attendanceRes.data;
+            
+            // Get marks
+            const marksRes = await axios.get(`${API_BASE}/marks/?student_id=${studentId}`, getAuthHeaders());
+            const marks = marksRes.data;
+            
+            // Get payments
+            const paymentsRes = await axios.get(`${API_BASE}/students/${studentId}/payments`, getAuthHeaders());
+            const payments = paymentsRes.data;
+            
+            // Calculate attendance percentage
+            const totalDays = attendance.length;
+            const presentDays = attendance.filter(a => a.status === 'present').length;
+            const attendancePercent = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : 0;
+            
+            let html = `
+                <div class="container-fluid">
+                    <h3 class="mb-4">${student.full_name}</h3>
+                    
+                    <!-- Quick Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body">
+                                    <h6>Grade</h6>
+                                    <h4>${student.grade || 'N/A'}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body">
+                                    <h6>Attendance</h6>
+                                    <h4>${attendancePercent}%</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body">
+                                    <h6>Balance</h6>
+                                    <h4>${student.current_balance} ETB</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body">
+                                    <h6>Payments</h6>
+                                    <h4>${payments.length}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tabs -->
+                    <ul class="nav nav-tabs mb-3" id="detailTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button">💰 Payments</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance" type="button">📅 Attendance</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="academics-tab" data-bs-toggle="tab" data-bs-target="#academics" type="button">📚 Academics</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content">
+                        <!-- Payments Tab -->
+                        <div class="tab-pane fade show active" id="payments">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5>Payment History</h5>
+                                    <button class="btn btn-sm btn-success" onclick="showPaymentForm(${student.id}, '${student.full_name}')">
+                                        <i class="fas fa-plus"></i> New Payment
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Receipt</th>
+                                                <th>Amount</th>
+                                                <th>Method</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${payments.map(p => `
+                                                <tr>
+                                                    <td>${new Date(p.payment_date).toLocaleDateString()}</td>
+                                                    <td><code>${p.receipt_number}</code></td>
+                                                    <td class="fw-bold">${p.amount} ETB</td>
+                                                    <td>${p.payment_method}</td>
+                                                    <td><span class="badge bg-success">${p.status}</span></td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-info" onclick="viewReceipt(${p.id})">
+                                                            <i class="fas fa-receipt"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Attendance Tab -->
+                        <div class="tab-pane fade" id="attendance">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Attendance Records</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${attendance.slice(0, 20).map(a => `
+                                                <tr>
+                                                    <td>${a.date}</td>
+                                                    <td>
+                                                        ${a.status === 'present' ? '<span class="badge bg-success">Present</span>' :
+                                                          a.status === 'absent' ? '<span class="badge bg-danger">Absent</span>' :
+                                                          a.status === 'late' ? '<span class="badge bg-warning">Late</span>' :
+                                                          '<span class="badge bg-info">Excused</span>'}
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Academics Tab -->
+                        <div class="tab-pane fade" id="academics">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Academic Performance</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Subject</th>
+                                                <th>Term</th>
+                                                <th>Test 1</th>
+                                                <th>Test 2</th>
+                                                <th>Exam</th>
+                                                <th>Total</th>
+                                                <th>Grade</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${marks.map(m => `
+                                                <tr>
+                                                    <td>${m.subject_name}</td>
+                                                    <td>Term ${m.term}</td>
+                                                    <td>${m.test1 || '-'}</td>
+                                                    <td>${m.test2 || '-'}</td>
+                                                    <td>${m.exam || '-'}</td>
+                                                    <td class="fw-bold">${m.total || '-'}</td>
+                                                    <td><span class="badge bg-${m.grade === 'F' ? 'danger' : 'primary'}">${m.grade || '-'}</span></td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('childDetailsContent').innerHTML = html;
+            new bootstrap.Modal(document.getElementById('childDetailsModal')).show();
+            
+        } catch (error) {
+            alert('Error loading child details: ' + error.message);
+        }
+    }
+    
+    // ============== PAYMENT FORM ==============
+    function showPaymentForm(studentId, studentName) {
+        const html = `
+            <form onsubmit="processPayment(event, ${studentId})">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Student</label>
+                    <input type="text" class="form-control" value="${studentName}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Amount (ETB)</label>
+                    <input type="number" id="paymentAmount" class="form-control" step="0.01" min="1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Payment Method</label>
+                    <select id="paymentMethod" class="form-select">
+                        <option value="cash">Cash (Pay at School)</option>
+                        <option value="telebirr">Telebirr</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Notes (Optional)</label>
+                    <textarea id="paymentNotes" class="form-control" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Process Payment</button>
+            </form>
+        `;
+        
+        document.getElementById('paymentModalBody').innerHTML = html;
+        new bootstrap.Modal(document.getElementById('paymentModal')).show();
+    }
+    
+    // ============== PROCESS PAYMENT ==============
+    async function processPayment(event, studentId) {
+        event.preventDefault();
+        
+        const paymentData = {
+            student_id: studentId,
+            amount: parseFloat(document.getElementById('paymentAmount').value),
+            payment_method: document.getElementById('paymentMethod').value,
+            notes: document.getElementById('paymentNotes').value,
+            recorded_by: 'parent'
+        };
+        
+        try {
+            const response = await axios.post(`${API_BASE}/payments/`, paymentData, getAuthHeaders());
+            bootstrap.Modal.getInstance(document.getElementById('paymentModal')).hide();
+            viewReceipt(response.data.id);
+            loadDashboard(); // Refresh dashboard
+        } catch (error) {
+            alert('Error processing payment: ' + error.message);
+        }
+    }
+    
+    // ============== PAYMENT HISTORY ==============
+    async function loadPaymentHistory() {
+        try {
+            const childrenRes = await axios.get(`${API_BASE}/parents/children`, getAuthHeaders());
+            const children = childrenRes.data;
+            
+            let allPayments = [];
+            for (const child of children) {
+                const paymentsRes = await axios.get(`${API_BASE}/students/${child.id}/payments`, getAuthHeaders());
+                allPayments = [...allPayments, ...paymentsRes.data.map(p => ({
+                    ...p,
+                    child_name: child.full_name
+                }))];
+            }
+            
+            allPayments.sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
+            
+            let html = `
+                <h2 class="fw-bold mb-4">📋 Payment History</h2>
+                <div class="card">
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Child</th>
+                                    <th>Receipt</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${allPayments.map(p => `
+                                    <tr>
+                                        <td>${new Date(p.payment_date).toLocaleDateString()}</td>
+                                        <td class="fw-bold">${p.child_name}</td>
+                                        <td><code>${p.receipt_number}</code></td>
+                                        <td class="fw-bold text-success">${p.amount} ETB</td>
+                                        <td>${p.payment_method}</td>
+                                        <td><span class="badge bg-success">${p.status}</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-info" onclick="viewReceipt(${p.id})">
+                                                <i class="fas fa-receipt"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+            
+        } catch (error) {
+            document.getElementById('content').innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        }
+    }
+    
+    // ============== ACADEMIC PROGRESS ==============
+    async function loadAcademicProgress() {
+        try {
+            const childrenRes = await axios.get(`${API_BASE}/parents/children`, getAuthHeaders());
+            const children = childrenRes.data;
+            
+            let html = `
+                <h2 class="fw-bold mb-4">📚 Academic Progress</h2>
+                <div class="row">
+            `;
+            
+            for (const child of children) {
+                const marksRes = await axios.get(`${API_BASE}/marks/?student_id=${child.id}`, getAuthHeaders());
+                const marks = marksRes.data;
+                
+                // Calculate average
+                const avg = marks.length > 0 
+                    ? (marks.reduce((sum, m) => sum + (m.total || 0), 0) / marks.length).toFixed(1)
+                    : 'N/A';
+                
+                html += `
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="mb-0">${child.full_name} - ${child.grade || 'Grade N/A'}</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="mb-3">Average: <strong>${avg}%</strong></h6>
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Subject</th>
+                                            <th>Term</th>
+                                            <th>Grade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${marks.slice(0, 5).map(m => `
+                                            <tr>
+                                                <td>${m.subject_name}</td>
+                                                <td>Term ${m.term}</td>
+                                                <td><span class="badge bg-${m.grade === 'F' ? 'danger' : 'primary'}">${m.grade || '-'}</span></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                                <button class="btn btn-sm btn-outline-primary mt-2" onclick="viewReportCard(${child.id})">
+                                    View Full Report Card
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += `</div>`;
+            document.getElementById('content').innerHTML = html;
+            
+        } catch (error) {
+            document.getElementById('content').innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        }
+    }
+    
+    // ============== VIEW REPORT CARD ==============
+    function viewReportCard(studentId) {
+        window.open(`report-card.html?student_id=${studentId}&term=1`, '_blank');
+    }
+    
+    // ============== VIEW RECEIPT ==============
+    async function viewReceipt(paymentId) {
+        try {
+            const response = await axios.get(`${API_BASE}/payments/${paymentId}`, getAuthHeaders());
+            const p = response.data;
+            
+            const receipt = `
+                <div class="receipt">
+                    <div class="text-center mb-4">
+                        <h3>🏫 Ethio School</h3>
+                        <p class="text-muted">Payment Receipt</p>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <p><strong>Receipt No:</strong><br>${p.receipt_number}</p>
+                            <p><strong>Date:</strong><br>${new Date(p.payment_date).toLocaleDateString()}</p>
+                            <p><strong>Student:</strong><br>${p.student_name}</p>
+                        </div>
+                        <div class="col-6">
+                            <p><strong>Amount:</strong><br><h3 class="text-success">${p.amount} ETB</h3></p>
+                            <p><strong>Method:</strong><br>${p.payment_method}</p>
+                            <p><strong>Status:</strong><br><span class="badge bg-success">${p.status}</span></p>
+                        </div>
+                    </div>
+                    <hr>
+                    <p><strong>Transaction ID:</strong> ${p.transaction_id}</p>
+                    <p><strong>Notes:</strong> ${p.notes || '-'}</p>
+                    <div class="text-center mt-4">
+                        <p class="text-muted">Thank you for your payment!</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('receiptContent').innerHTML = receipt;
+            new bootstrap.Modal(document.getElementById('receiptModal')).show();
+            
+        } catch (error) {
+            alert('Error loading receipt: ' + error.message);
+        }
+    }
+    
+    function printReceipt() {
+        const receiptContent = document.getElementById('receiptContent').innerHTML;
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Payment Receipt</title>
+                    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+                </head>
+                <body>
+                    ${receiptContent}
+                    <script>
+                        window.onload = function() { window.print(); window.close(); }
+                    <\/script>
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+/* Modern School Payment System - Main Stylesheet */
+
+body { 
+    background-color: #f0f2f5; 
+    font-family: 'Inter', sans-serif; 
+}
+
+/* Modern Sidebar */
+.sidebar { 
+    min-height: 100vh; 
+    background: linear-gradient(195deg, #1e293b 0%, #0f172a 100%);
+    box-shadow: 4px 0 20px rgba(0,0,0,0.05);
+}
+.sidebar a { 
+    color: #e2e8f0; 
+    padding: 14px 20px; 
+    text-decoration: none; 
+    display: block; 
+    transition: 0.2s;
+    border-radius: 10px;
+    margin: 5px 12px;
+    font-weight: 500;
+}
+.sidebar a:hover { 
+    background: rgba(255,255,255,0.08); 
+    color: white;
+    padding-left: 28px; 
+}
+.sidebar a.active {
+    background: linear-gradient(110deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    box-shadow: 0 5px 15px rgba(37,99,235,0.3);
+}
+
+/* Modern Cards */
+.card { 
+    border: none; 
+    border-radius: 20px; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+/* Grade Badges */
+.grade-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+.grade-1 { background: #fef3c7; color: #92400e; }
+.grade-2 { background: #e0f2fe; color: #0369a1; }
+.grade-3 { background: #dcfce7; color: #166534; }
+.grade-4 { background: #fae8ff; color: #a21caf; }
+.grade-5 { background: #ffe4e6; color: #be123c; }
+.grade-6 { background: #fff4e6; color: #9a3412; }
+.grade-7 { background: #e0e7ff; color: #3730a3; }
+.grade-8 { background: #f1f5f9; color: #334155; }
+
+.btn-modern {
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-weight: 600;
+    border: none;
+    transition: 0.2s;
+}
+.btn-modern:hover {
+    transform: scale(0.98);
+}
+
+.stat-card {
+    padding: 25px;
+    border-radius: 20px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+.stat-card i {
+    position: absolute;
+    bottom: 15px;
+    right: 15px;
+    font-size: 50px;
+    opacity: 0.2;
+}
+
+.chart-container {
+    position: relative;
+    height: 250px;
+    width: 100%;
+}
